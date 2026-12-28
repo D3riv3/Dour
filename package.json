@@ -1,0 +1,26 @@
+{
+  "name": "dour-library",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12 <25"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "npm run build && node --test test.mjs",
+    "restore": "node --env-file-if-exists=.env restore.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "lucide-react": "1.31.0",
+    "@fontsource-variable/vazirmatn": "5.3.1",
+    "@fontsource/amiri": "5.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0",
+    "prettier": "3.6.2"
+  }
+}
