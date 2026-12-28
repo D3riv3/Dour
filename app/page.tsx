@@ -1,7 +1,7 @@
 "use client";
 import Tags from "./tags";
 import { categories, tagKey, matchesCategory } from "./model";
-import { backup } from "./backup";
+import { BackupPanel } from "./BackupPanel";
 import { useState, useEffect } from "react";
 import {
   BookOpen,
@@ -520,9 +520,17 @@ export default function Page({ owner = "", exit = () => {} } = {}) {
           </section>
         )}
         {admin && loaded && tab === "الكتب" && (
-          <button className="light" onClick={() => backup(owner)}>
-            تنزيل نسخة احتياطية خاصة
-          </button>
+          <BackupPanel
+            owner={owner}
+            refresh={async () => {
+              Q("");
+              C([]);
+              setAuthors([]);
+              V(false);
+              I([]);
+              await refresh(true);
+            }}
+          />
         )}
       </main>
       {modal && (
