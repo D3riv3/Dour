@@ -112,7 +112,7 @@ npm start
 
 ```bash
 git init -b main
-git add -- .dockerignore .env.example .gitattributes .gitignore app licenses public AUTHORS.md CATEGORIES.md MINI-APP.md README.md TELEGRAM.md Caddyfile Dockerfile api.ts build.mjs compose.yaml db.mjs dour-tunnel.sh package-lock.json package.json restore.mjs server.mjs setup.sh test.mjs
+git add -- .dockerignore .env.example .gitattributes .gitignore app licenses public AUTHORS.md CATEGORIES.md MINI-APP.md README.md TELEGRAM.md Caddyfile Dockerfile api.ts backup.mjs build.mjs compose.yaml db.mjs dour-tunnel.sh package-lock.json package.json restore.mjs server.mjs setup.sh test.mjs
 git diff --cached --name-only
 git commit -m "Initial Dour library"
 git remote add origin https://github.com/YOUR_USER/Dour.git
@@ -234,7 +234,15 @@ grep '^ADMIN_PASSWORD=' .env
 
 <a id="restore"></a>
 
-### نقل مكتبتك الحالية قبل استقبال الحجوزات
+### استعادة المكتبة من لوحة الإدارة
+
+1. ادخل بحساب صاحب المكتبة إلى **الإدارة ← الكتب** وانزل إلى **النسخ الاحتياطية**. نزّل نسخة خاصة من مكتبتك الحالية واحتفظ بها في مكان آمن.
+2. اضغط **رفع نسخة احتياطية** واختر ملف JSON صادرًا عن دُور بحجم لا يتجاوز 50 ميجابايت. استخدم الموقع الخاص بمكتبتك فقط. لا ترفع بيانات حقيقية إلى العرض العام.
+3. قارن أعداد الكتب والأغلفة والطلبات قبل الاستعادة وبعدها. اختيار الملف لا يغيّر المكتبة. اضغط **إلغاء** للتراجع أو **تأكيد استبدال المكتبة** لاستبدال جميع البيانات المعروضة دون دمج. إذا وصلت طلبات جديدة أثناء المراجعة سيطلب منك النظام إعادة اختيار الملف.
+4. تبقى كلمة المرور وإعدادات تيليجرام المحلية كما هي. لا تُرسل إشعارات عند الاستعادة. راجع الطلبات المستعادة من لوحة الإدارة لأن روابط الرسائل القديمة قد لا تتطابق مع البيانات الجديدة.
+5. للرجوع، اضغط **تنزيل النسخة السابقة** وارفع الملف الذي نزلته بالطريقة نفسها. يحتفظ الخادم بنسخة رجوع واحدة داخل قاعدة البيانات حتى الاستعادة التالية. احتفظ أيضًا بنسخة منفصلة خارج الخادم.
+
+### بديل للتثبيت الجديد فقط — الاستعادة من الطرفية قبل استقبال الحجوزات
 
 هذه الخطوة اختيارية. يمكنك البدء بمكتبة فارغة أو تغيير DEMO_BOOKS إلى true في .env لتجربة 12 كتابًا قبل أول عملية حفظ.
 

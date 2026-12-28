@@ -66,7 +66,12 @@ test("Dour admin, reservation, storage, restore", async (t) => {
   await start();
   for (const path of ["/", "/admin", "/mini"]) {
     const html = await (await call(path)).text();
-    assert.equal(html.split('<footer class="dour-footer">صُنع بِحُب من عُمان 💚</footer>').length, 2, path);
+    assert.equal(
+      html.split('<footer class="dour-footer">صُنع بِحُب من عُمان 💚</footer>')
+        .length,
+      2,
+      path,
+    );
   }
   const miniPage = await call("/mini");
   assert.match(await miniPage.text(), /telegram-web-app.js/);
@@ -202,6 +207,62 @@ test("Dour admin, reservation, storage, restore", async (t) => {
     await (await call("/api?cover=" + cover)).arrayBuffer(),
   ).toString("base64");
   assert.equal(image, "/9j/2Q==");
+  // Web restore: validate the whole backup before changing the live library.
+  const sendBackup = (file, key, host = origin) =>
+    fetch(origin + (key ? "/backup/restore" : "/backup/preview"), {
+      method: "POST",
+      headers: {
+        origin: host,
+        cookie,
+        "Content-Type": "application/json",
+        ...(key ? { "X-Dour-Preview": key } : {}),
+      },
+      body: JSON.stringify(file),
+    });
+  const exportData = async () => (await call("/backup/download")).json();
+  for (const route of ["status", "download", "previous", "preview", "restore"])
+    assert.equal((await call("/backup/" + route, undefined, "")).status, 401);
+  const file = await exportData();
+  assert.equal(file.covers[cover], image);
+  assert.equal(
+    (await sendBackup(file, null, "https://example.org")).status,
+    403,
+  );
+  for (const bad of [
+    {},
+    { ...file, covers: {} },
+    { ...file, books: [...file.books, file.books[0]] },
+    { ...file, orders: [{ items: [] }] },
+  ])
+    assert.equal((await sendBackup(bad)).status, 422);
+  const big = { ...file, books: [...file.books], covers: { ...file.covers } };
+  const largeCover = Buffer.concat([
+    Buffer.from([255, 216, 255]),
+    Buffer.alloc(700000),
+    Buffer.from([255, 217]),
+  ]).toString("base64");
+  for (const n of ["test-a", "test-b"]) {
+    big.books.push({ id: n, title: n, cover: n });
+    big.covers[n] = largeCover;
+  }
+  assert.equal((await sendBackup(big)).status, 200);
+  assert.deepEqual(await exportData(), file);
+  const key = (await (await sendBackup(file)).json()).key;
+  assert.equal((await sendBackup(big, key)).status, 409);
+  await call("/api", { action: "save", title: "كتاب قبل الاستعادة" });
+  const previous = await exportData();
+  assert.equal((await sendBackup(file, key)).status, 409);
+  assert.deepEqual(await exportData(), previous);
+  const incoming = { ...file, linked: true, group: { id: 1234 } };
+  const review = await (await sendBackup(incoming)).json();
+  assert.equal(review.current.books, review.incoming.books + 1);
+  assert.equal((await sendBackup(incoming, review.key)).status, 200);
+  assert.equal((await get()).group, undefined);
+  assert.equal((await get()).tg, false);
+  assert.deepEqual(await (await call("/backup/previous")).json(), previous);
+  assert.equal((await exportData()).covers[cover], image);
+  assert.deepEqual((await exportData()).orders, file.orders);
+  assert.equal((await sendBackup(incoming, review.key)).status, 409);
   await stop();
   env.DATA_DIR = root + "/b";
   const restore = () =>

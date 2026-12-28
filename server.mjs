@@ -1,3 +1,4 @@
+import { handleBackup, limit } from "./backup.mjs";
 import { createServer } from "node:http";
 import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
@@ -63,6 +64,42 @@ createServer(async (req, res) => {
       req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1] ||
       req.headers.cookie?.match(/(?:^|;\s*)dour=([a-f0-9]{64})/)?.[1];
     const auth = (sessions.get(token) || 0) > Date.now();
+    const backupAction =
+      /^\/backup\/(preview|restore|status|download|previous)$/.exec(path)?.[1];
+    if (backupAction) {
+      const message = (code, error) =>
+        send(code, JSON.stringify({ error }), "application/json");
+      if (!auth) return message(401, "سجّل دخول الإدارة مجددًا.");
+      const writing = backupAction === "preview" || backupAction === "restore";
+      if (req.method !== (writing ? "POST" : "GET")) return send(405);
+      if ((sessions.get(token) || 0) <= Date.now()) return send(401);
+      let bytes;
+      if (writing) {
+        if (
+          req.headers.origin !== origin ||
+          req.headers["content-type"]?.split(";")[0] !== "application/json"
+        )
+          return send(403);
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > limit)
+            return message(413, "حجم النسخة يتجاوز 50 ميجابايت.");
+          chunks.push(chunk);
+        }
+        if ((sessions.get(token) || 0) <= Date.now()) return send(401);
+        bytes = Buffer.concat(chunks);
+      }
+      if (["previous", "download"].includes(backupAction))
+        res.setHeader(
+          "Content-Disposition",
+          'attachment; filename="dour-private-backup.json"',
+        );
+      return send(
+        ...handleBackup(backupAction, bytes, req.headers["x-dour-preview"]),
+      );
+    }
     const ip =
       process.env.TRUST_PROXY === "1"
         ? req.headers["x-real-ip"] || req.socket.remoteAddress
